@@ -1,3 +1,4 @@
+
 import {
   doc,
   setDoc,
@@ -5,6 +6,7 @@ import {
   collection,
   addDoc,
   getDocs,
+  getDoc,
   query,
   orderBy,
   serverTimestamp,
@@ -13,7 +15,11 @@ import {
 import { db } from './firebase.config';
 
 // Create user profile
-export const createUserDocument = async (uid: string, email: string, displayName: string) => {
+export const createUserDocument = async (
+  uid: string,
+  email: string,
+  displayName: string
+) => {
   await setDoc(doc(db, 'users', uid), {
     uid,
     email,
@@ -23,6 +29,18 @@ export const createUserDocument = async (uid: string, email: string, displayName
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
+};
+
+// Get user profile
+export const getUserDocument = async (uid: string) => {
+  const userRef = doc(db, 'users', uid);
+  const snapshot = await getDoc(userRef);
+
+  if (!snapshot.exists()) {
+    return null;
+  }
+
+  return snapshot.data();
 };
 
 // Update user profile
@@ -72,7 +90,10 @@ export const saveInvestigation = async (
 export const getInvestigationHistory = async (uid: string) => {
   const investigationsRef = collection(db, 'users', uid, 'investigations');
 
-  const investigationsQuery = query(investigationsRef, orderBy('createdAt', 'desc'));
+  const investigationsQuery = query(
+    investigationsRef,
+    orderBy('createdAt', 'desc')
+  );
 
   const snapshot = await getDocs(investigationsQuery);
 
