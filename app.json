@@ -3,7 +3,6 @@
     "name": "TRUSTLENS",
     "slug": "trustlens",
     "version": "1.0.0",
-
     "scheme": "trustlens",
     "platforms": ["ios", "android", "web"],
     "web": {
@@ -19,19 +18,17 @@
           "image": "./assets/splash.png",
           "backgroundColor": "#ffffff"
         }
-      ]
+      ],
+      "expo-mlkit-ocr",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,
-
       "tsconfigPaths": true
     },
-
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-
     "userInterfaceStyle": "automatic",
-
     "assetBundlePatterns": ["**/*"],
     "ios": {
       "supportsTablet": true
@@ -40,7 +37,8 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
-      }
+      },
+      "package": "com.odeh.trustlens"
     }
   }
 }
