@@ -11,6 +11,14 @@ export interface ImageScanInput {
   mode: 'image';
   uri: string;
   mimeType?: string;
+  images?: SelectedImage[];
+}
+
+export interface SelectedImage {
+  id: string;
+  uri: string;
+  mimeType?: string;
+  fileName?: string | null;
 }
 
 export interface UrlScanInput {

@@ -1,15 +1,17 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '@/src/components/navigation';
 import { ImagePickerCard } from '@/src/features/scanner/components/ImagePickerCard';
-import { extractTextFromImage } from '@/src/features/scanner/services/image-ocr.service';
+import { extractTextFromImages } from '@/src/features/scanner/services/image-ocr.service';
 import { analyzeText } from '@/src/features/scanner/services/text-analysis.service';
 import { useScannerStore } from '@/src/features/scanner/store/scanner.store';
 import { auth } from '@/src/services/firebase/firebase.config';
 import { saveInvestigation } from '@/src/services/firebase/firestore.service';
 
+import type { ImageOcrSection } from '@/src/features/scanner/services/image-ocr.service';
+import type { SelectedImage } from '@/src/features/scanner/types';
 import type { AnalyzeTextResponse, RiskLevel } from '@/src/types/analysis.types.js';
 
 const COLORS = {
@@ -58,57 +60,106 @@ function ErrorCard({ title, message }: { title: string; message: string }) {
   );
 }
 
+function WarningCard({ title, message }: { title: string; message: string }) {
+  return (
+    <View
+      className="mb-5 rounded-2xl border p-4"
+      style={{
+        backgroundColor: '#2A2410',
+        borderColor: '#7A5B12',
+      }}>
+      <Text className="font-bold" style={{ color: '#FDE68A' }}>
+        {title}
+      </Text>
+
+      <Text className="mt-2 text-sm leading-6" style={{ color: '#FDE68A' }}>
+        {message}
+      </Text>
+    </View>
+  );
+}
+
 export default function ImageScannerScreen() {
-  const input = useScannerStore((state) => state.input);
   const setInput = useScannerStore((state) => state.setInput);
   const setStatus = useScannerStore((state) => state.setStatus);
   const setResult = useScannerStore((state) => state.setResult);
   const setError = useScannerStore((state) => state.setError);
 
+  const [selectedImages, setSelectedImages] = useState<SelectedImage[]>(() => {
+    const storedInput = useScannerStore.getState().input;
+
+    if (storedInput?.mode !== 'image') return [];
+
+    if (storedInput.images?.length) return storedInput.images;
+
+    return [
+      {
+        id: storedInput.uri,
+        uri: storedInput.uri,
+        mimeType: storedInput.mimeType,
+      },
+    ];
+  });
+
+  const isExtractingRef = useRef(false);
+  const isAnalyzingRef = useRef(false);
+
   const [isExtracting, setIsExtracting] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [ocrProgress, setOcrProgress] = useState<{ current: number; total: number } | null>(null);
+  const [ocrSections, setOcrSections] = useState<ImageOcrSection[]>([]);
   const [extractedText, setExtractedText] = useState('');
   const [ocrError, setOcrError] = useState('');
+  const [ocrNotice, setOcrNotice] = useState('');
   const [analysisError, setAnalysisError] = useState('');
   const [saveStatus, setSaveStatus] = useState('');
   const [analysis, setAnalysis] = useState<AnalyzeTextResponse | null>(null);
 
-  const imageUri = input?.mode === 'image' ? input.uri : null;
+  const isProcessing = isExtracting || isAnalyzing;
+  const readableCount = ocrSections.filter((section) => section.success).length;
+  const hasSkippedScreenshots = ocrSections.some((section) => !section.success);
 
-  const handleImageSelected = (uri: string, mimeType?: string) => {
+  const resetScanState = () => {
     setResult(null);
     setError(null);
     setStatus('idle');
     setExtractedText('');
     setOcrError('');
+    setOcrNotice('');
+    setOcrSections([]);
+    setOcrProgress(null);
     setAnalysisError('');
     setSaveStatus('');
     setAnalysis(null);
-
-    setInput({
-      mode: 'image',
-      uri,
-      mimeType,
-    });
   };
 
-  const handleImageRemoved = () => {
-    setInput(null);
-    setResult(null);
-    setError(null);
-    setStatus('idle');
-    setExtractedText('');
-    setOcrError('');
-    setAnalysisError('');
-    setSaveStatus('');
-    setAnalysis(null);
+  const handleImagesChange = (nextImages: SelectedImage[]) => {
+    setSelectedImages(nextImages);
+
+    const firstImage = nextImages[0];
+
+    setInput(
+      firstImage
+        ? {
+            mode: 'image',
+            uri: firstImage.uri,
+            mimeType: firstImage.mimeType,
+            images: nextImages,
+          }
+        : null
+    );
+
+    resetScanState();
   };
 
   const handleExtractText = async () => {
-    if (!imageUri || isExtracting || isAnalyzing) return;
+    if (selectedImages.length === 0 || isExtractingRef.current || isAnalyzingRef.current) return;
 
+    isExtractingRef.current = true;
     setIsExtracting(true);
     setOcrError('');
+    setOcrNotice('');
+    setOcrSections([]);
     setAnalysisError('');
     setSaveStatus('');
     setExtractedText('');
@@ -116,26 +167,63 @@ export default function ImageScannerScreen() {
     setResult(null);
     setError(null);
     setStatus('idle');
+    setOcrProgress({ current: 1, total: selectedImages.length });
 
     try {
-      const result = await extractTextFromImage(imageUri);
+      const result = await extractTextFromImages(selectedImages, (current, total) => {
+        setOcrProgress({ current, total });
+      });
 
-      if (!result.text.trim()) {
-        setOcrError('No readable text was found. Try uploading a clearer screenshot.');
+      setOcrSections(result.sections);
+
+      if (result.succeededCount === 0) {
+        const failureDetails = result.sections
+          .filter((section) => !section.success)
+          .map(
+            (section) =>
+              `Screenshot ${section.index}: ${section.error ?? 'Text extraction failed.'}`
+          )
+          .join('\n');
+
+        setOcrError(
+          `None of the selected screenshots could be read.\n\n${failureDetails}\n\nRemove the unreadable screenshots or try clearer images.`
+        );
         return;
       }
 
-      setExtractedText(result.text);
+      setExtractedText(result.combinedText);
+
+      if (result.failedCount > 0) {
+        const failedNumbers = result.sections
+          .filter((section) => !section.success)
+          .map((section) => section.index)
+          .join(', ');
+        const plural = result.failedCount > 1;
+
+        setOcrNotice(
+          `Screenshot${plural ? 's' : ''} ${failedNumbers} could not be read and ${
+            plural ? 'were' : 'was'
+          } skipped. Only ${result.succeededCount} of ${
+            result.sections.length
+          } screenshots will be analyzed. Remove or replace the skipped screenshot${
+            plural ? 's' : ''
+          } and extract again to include ${plural ? 'them' : 'it'}.`
+        );
+      }
     } catch (error) {
       setOcrError(
         error instanceof Error ? error.message : 'Something went wrong while extracting text.'
       );
     } finally {
+      isExtractingRef.current = false;
       setIsExtracting(false);
+      setOcrProgress(null);
     }
   };
 
   const handleAnalyze = async () => {
+    if (isAnalyzingRef.current || isExtractingRef.current) return;
+
     const text = extractedText.trim();
 
     if (!text) {
@@ -148,9 +236,8 @@ export default function ImageScannerScreen() {
       return;
     }
 
-    if (isAnalyzing || isExtracting) return;
-
     try {
+      isAnalyzingRef.current = true;
       setIsAnalyzing(true);
       setAnalysisError('');
       setSaveStatus('');
@@ -197,22 +284,17 @@ export default function ImageScannerScreen() {
         error instanceof Error ? error.message : 'Something went wrong during image analysis.'
       );
     } finally {
+      isAnalyzingRef.current = false;
       setIsAnalyzing(false);
     }
   };
 
   const handleAnalyzeAnother = () => {
-    setAnalysis(null);
-    setAnalysisError('');
-    setOcrError('');
-    setSaveStatus('');
-    setExtractedText('');
-    setStatus('idle');
-    setResult(null);
-    setError(null);
+    resetScanState();
   };
 
   const riskColor = analysis ? riskColors[analysis.result.level] : COLORS.secondary;
+  const canExtract = selectedImages.length > 0 && !isProcessing;
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: COLORS.background }}>
@@ -242,7 +324,7 @@ export default function ImageScannerScreen() {
 
         {!analysis && (
           <>
-            <SectionLabel>Evidence image</SectionLabel>
+            <SectionLabel>Evidence screenshots</SectionLabel>
 
             <View
               className="mb-6 rounded-2xl border p-4"
@@ -251,9 +333,9 @@ export default function ImageScannerScreen() {
                 borderColor: COLORS.border,
               }}>
               <ImagePickerCard
-                imageUri={imageUri}
-                onImageSelected={handleImageSelected}
-                onImageRemoved={handleImageRemoved}
+                images={selectedImages}
+                disabled={isProcessing}
+                onImagesChange={handleImagesChange}
               />
             </View>
 
@@ -276,31 +358,42 @@ export default function ImageScannerScreen() {
               </View>
 
               <Text className="mt-3 text-sm leading-6" style={{ color: COLORS.secondary }}>
-                TRUSTLENS extracts readable text from your image on your device. You can review and
-                edit the extracted text before sending it for analysis.
+                TRUSTLENS extracts readable text from each screenshot on your device. You can review
+                and edit the combined text before sending it for analysis.
               </Text>
             </View>
 
             <Pressable
               onPress={handleExtractText}
-              disabled={!imageUri || isExtracting || isAnalyzing}
+              disabled={!canExtract}
               style={{
-                backgroundColor:
-                  imageUri && !isExtracting && !isAnalyzing ? COLORS.primary : '#29295A',
-                opacity: imageUri ? 1 : 0.55,
+                backgroundColor: canExtract ? COLORS.primary : '#29295A',
+                opacity: selectedImages.length > 0 ? 1 : 0.55,
               }}
               className="mb-5 flex-row items-center justify-center rounded-2xl py-4">
               {isExtracting ? (
                 <>
                   <ActivityIndicator color="#FFFFFF" />
-                  <Text className="ml-3 font-bold text-white">Extracting text...</Text>
+                  <Text className="ml-3 font-bold text-white">
+                    {ocrProgress
+                      ? `Processing screenshot ${ocrProgress.current} of ${ocrProgress.total}...`
+                      : 'Extracting text...'}
+                  </Text>
                 </>
               ) : (
-                <Text className="font-bold text-white">Extract text from image</Text>
+                <Text className="font-bold text-white">
+                  {selectedImages.length > 1
+                    ? 'Extract text from screenshots'
+                    : 'Extract text from image'}
+                </Text>
               )}
             </Pressable>
 
             {ocrError ? <ErrorCard title="Text extraction failed" message={ocrError} /> : null}
+
+            {ocrNotice ? (
+              <WarningCard title="Some screenshots were skipped" message={ocrNotice} />
+            ) : null}
 
             {extractedText.length > 0 && (
               <View className="mb-6">
@@ -313,8 +406,9 @@ export default function ImageScannerScreen() {
                 </View>
 
                 <Text className="mb-4 text-sm leading-6" style={{ color: COLORS.secondary }}>
-                  Review the extracted content. You can make corrections before starting the
-                  investigation.
+                  {selectedImages.length > 1
+                    ? 'Review the combined text from your screenshots. Each screenshot is separated by a SCREENSHOT label. You can make corrections before starting the investigation.'
+                    : 'Review the extracted content. You can make corrections before starting the investigation.'}
                 </Text>
 
                 <TextInput
@@ -399,8 +493,18 @@ export default function ImageScannerScreen() {
               </Text>
 
               <Text className="mt-2 text-sm leading-6" style={{ color: COLORS.secondary }}>
-                This assessment was generated using text extracted from your uploaded image.
+                {readableCount > 1
+                  ? `This assessment was generated using text extracted from ${readableCount} of your uploaded screenshots.`
+                  : 'This assessment was generated using text extracted from your uploaded screenshot.'}
               </Text>
+
+              {hasSkippedScreenshots ? (
+                <Text className="mt-2 text-sm leading-6" style={{ color: COLORS.warning }}>
+                  {ocrNotice
+                    ? `${ocrNotice} This is not a complete analysis of every selected screenshot.`
+                    : `Only ${readableCount} of ${ocrSections.length} screenshots were readable. The skipped screenshots were not included in this analysis.`}
+                </Text>
+              ) : null}
             </View>
 
             <View
