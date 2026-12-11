@@ -85,7 +85,6 @@ export default function RegisterScreen() {
         }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}>
-        {/* Logo */}
         <View className="mt-10 items-center">
           <Image
             source={require('../../assets/logo.png')}
@@ -100,7 +99,6 @@ export default function RegisterScreen() {
           <Text className="mt-1 tracking-widest text-gray-400">Scan. Verify. Stay Safe.</Text>
         </View>
 
-        {/* Welcome */}
         <View className="mt-9">
           <Text className="text-3xl font-bold text-white">Create Account ✨</Text>
 
@@ -109,9 +107,7 @@ export default function RegisterScreen() {
           </Text>
         </View>
 
-        {/* Form */}
         <View className="mt-8 gap-5">
-          {/* Display Name */}
           <View>
             <Text className="mb-3 font-medium text-gray-300">Full Name</Text>
 
@@ -129,7 +125,6 @@ export default function RegisterScreen() {
             />
           </View>
 
-          {/* Email */}
           <View>
             <Text className="mb-3 font-medium text-gray-300">Email Address</Text>
 
@@ -149,7 +144,6 @@ export default function RegisterScreen() {
             />
           </View>
 
-          {/* Password */}
           <View>
             <Text className="mb-3 font-medium text-gray-300">Password</Text>
 
@@ -174,7 +168,6 @@ export default function RegisterScreen() {
             </View>
           </View>
 
-          {/* Confirm Password */}
           <View>
             <Text className="mb-3 font-medium text-gray-300">Confirm Password</Text>
 
@@ -213,7 +206,6 @@ export default function RegisterScreen() {
           )}
         </Pressable>
 
-        {/* Login */}
         <View className="mt-8 flex-row items-center justify-center">
           <Text className="text-gray-400">Already have an account? </Text>
 
@@ -222,7 +214,6 @@ export default function RegisterScreen() {
           </Pressable>
         </View>
 
-        {/* Footer */}
         <Text className="mt-10 text-center text-xs text-gray-500">
           Your digital safety starts here.
         </Text>

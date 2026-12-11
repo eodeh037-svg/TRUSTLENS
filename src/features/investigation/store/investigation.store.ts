@@ -9,10 +9,6 @@ interface InvestigationState {
   clear: () => void;
 }
 
-/**
- * Holds the investigation currently open in the UI. Firestore remains the
- * source of truth; this store is a cache for rendering.
- */
 export const useInvestigationStore = create<InvestigationState>((set) => ({
   active: null,
   setActive: (active) => set({ active }),

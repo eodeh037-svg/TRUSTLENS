@@ -17,10 +17,6 @@ const initialState = {
   notificationsEnabled: true,
 };
 
-/**
- * Device-local preferences are the only state persisted on the client.
- * User and investigation data stay in Firebase.
- */
 export const usePreferencesStore = create<PreferencesState>()(
   persist(
     (set) => ({

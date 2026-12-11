@@ -33,7 +33,6 @@ export default function ScanScreen() {
       <StatusBar style="light" />
 
       <View className="flex-1 px-6 pt-5">
-        {/* Header */}
         <View className="mb-8">
           <Text className="text-sm font-semibold tracking-widest text-[#22D3EE]">
             TRUSTLENS / SCANNER
@@ -46,7 +45,6 @@ export default function ScanScreen() {
           </Text>
         </View>
 
-        {/* Scanner options */}
         <View className="gap-4">
           {scanOptions.map((option) => (
             <Pressable
@@ -72,7 +70,6 @@ export default function ScanScreen() {
           ))}
         </View>
 
-        {/* Security notice */}
         <View className="mt-7 rounded-2xl border border-[#393979] bg-[#15153D] p-4">
           <Text className="text-sm font-semibold text-[#22D3EE]">Security notice</Text>
 

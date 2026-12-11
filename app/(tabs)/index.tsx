@@ -38,7 +38,6 @@ export default function DashBoard() {
         className="flex-1"
         contentContainerStyle={{ paddingHorizontal: 22, paddingTop: 20, paddingBottom: 35 }}
         showsVerticalScrollIndicator={false}>
-        {/* Header */}
         <View className="mb-8 flex-row items-center justify-between">
           <View>
             <Text className="text-sm text-gray-400">YOUR SECURITY WORKSPACE</Text>
@@ -55,7 +54,6 @@ export default function DashBoard() {
           </Pressable>
         </View>
 
-        {/* Welcome */}
         <View className="mb-7">
           <Text className="text-3xl font-bold text-white">Stay one step ahead.</Text>
 
@@ -64,7 +62,6 @@ export default function DashBoard() {
           </Text>
         </View>
 
-        {/* Main Investigation Card */}
         <View className="mb-8 rounded-3xl border border-[#393979] bg-[#171744] p-6">
           <View className="flex-row items-center justify-between">
             <View className="rounded-full bg-[#28205D] px-3 py-2">
@@ -87,7 +84,6 @@ export default function DashBoard() {
           </Pressable>
         </View>
 
-        {/* Scan Options */}
         <View className="mb-8">
           <View className="mb-4 flex-row items-center justify-between">
             <Text className="text-xl font-bold text-white">Investigation Tools</Text>
@@ -119,7 +115,6 @@ export default function DashBoard() {
           </View>
         </View>
 
-        {/* Security Features */}
         <View className="mb-8">
           <Text className="mb-4 text-xl font-bold text-white">Your Protection</Text>
 
@@ -142,7 +137,6 @@ export default function DashBoard() {
           </View>
         </View>
 
-        {/* Recent Activity */}
         <View className="mb-5">
           <View className="mb-4 flex-row items-center justify-between">
             <Text className="text-xl font-bold text-white">Recent Investigations</Text>
@@ -169,7 +163,6 @@ export default function DashBoard() {
           </View>
         </View>
 
-        {/* Footer */}
         <Text className="mt-4 text-center text-xs text-gray-600">
           TRUSTLENS • Scan. Verify. Stay Safe.
         </Text>

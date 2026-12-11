@@ -2,14 +2,49 @@ import '../global.css';
 
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { onAuthStateChanged } from 'firebase/auth';
+import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { useAuth, useAuthListener } from '@/src/features/auth/hooks';
+import { selectAuthStatus, useAuthStore } from '@/src/features/auth/store/auth.store';
+import { auth } from '@/src/services/firebase/firebase.config';
 
 export default function RootLayout() {
-  useAuthListener();
-  const { isAuthenticated, isInitializing } = useAuth();
+  const status = useAuthStore(selectAuthStatus);
+  const setUser = useAuthStore((state) => state.setUser);
+  const setStatus = useAuthStore((state) => state.setStatus);
+  const setError = useAuthStore((state) => state.setError);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(
+      auth,
+      (firebaseUser) => {
+        setUser(
+          firebaseUser
+            ? {
+                uid: firebaseUser.uid,
+                email: firebaseUser.email,
+                displayName: firebaseUser.displayName,
+                photoURL: firebaseUser.photoURL,
+              }
+            : null
+        );
+        setStatus(firebaseUser ? 'authenticated' : 'unauthenticated');
+        setError(null);
+      },
+      (error) => {
+        setUser(null);
+        setError(error.message);
+        setStatus('unauthenticated');
+      }
+    );
+
+    return unsubscribe;
+  }, [setError, setStatus, setUser]);
+
+  const isAuthenticated = status === 'authenticated';
+  const isInitializing = status === 'idle' || status === 'loading';
 
   if (isInitializing) {
     return (
@@ -25,21 +60,16 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <StatusBar style="auto" />
       <Stack screenOptions={{ headerShown: false }}>
-        {/* Signed-out users can only reach the auth flow. */}
         <Stack.Protected guard={!isAuthenticated} redirectTo="/">
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
 
-        {/* Signed-in users can only reach the app. */}
         <Stack.Protected guard={isAuthenticated} redirectTo="/welcome">
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="scanner/text" options={{ headerShown: true, title: 'Scan Text' }} />
-          <Stack.Screen name="scanner/image" options={{ headerShown: true, title: 'Scan Image' }} />
-          <Stack.Screen name="scanner/url" options={{ headerShown: true, title: 'Scan URL' }} />
-          <Stack.Screen
-            name="investigation/[id]"
-            options={{ headerShown: true, title: 'Investigation' }}
-          />
+          <Stack.Screen name="scanner/text" />
+          <Stack.Screen name="scanner/image" />
+          <Stack.Screen name="scanner/url" />
+          <Stack.Screen name="investigation/[id]" />
         </Stack.Protected>
       </Stack>
     </SafeAreaProvider>

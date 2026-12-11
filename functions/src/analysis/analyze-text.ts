@@ -12,7 +12,6 @@ export const analyzeText = onCall(
     enforceAppCheck: true,
   },
   async (request) => {
-    // Require an authenticated user.
     if (!request.auth) {
       throw new HttpsError('unauthenticated', 'You must sign in before analyzing content.');
     }
@@ -29,10 +28,8 @@ export const analyzeText = onCall(
       throw new HttpsError('invalid-argument', 'Text cannot exceed 10,000 characters.');
     }
 
-    // Run the detection engine.
     const signals = applyTextRules(text);
 
-    // Calculate the overall risk.
     const risk = calculateRiskScore(signals);
 
     return {

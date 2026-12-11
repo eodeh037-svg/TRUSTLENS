@@ -80,7 +80,6 @@ export default function Login() {
         contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 24, paddingBottom: 30 }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}>
-        {/* Logo */}
         <View className="mt-12 items-center">
           <Image
             source={require('../../assets/logo.png')}
@@ -95,7 +94,6 @@ export default function Login() {
           <Text className="mt-1 tracking-widest text-gray-400">Scan. Verify. Stay Safe.</Text>
         </View>
 
-        {/* Welcome */}
         <View className="mt-12">
           <Text className="text-3xl font-bold text-white">Welcome Back 👋</Text>
 
@@ -104,9 +102,7 @@ export default function Login() {
           </Text>
         </View>
 
-        {/* Form */}
         <View className="mt-9 gap-6">
-          {/* Email */}
           <View>
             <Text className="mb-3 font-medium text-gray-300">Email Address</Text>
 
@@ -126,7 +122,6 @@ export default function Login() {
             />
           </View>
 
-          {/* Password */}
           <View>
             <Text className="mb-3 font-medium text-gray-300">Password</Text>
 
@@ -152,7 +147,6 @@ export default function Login() {
           </View>
         </View>
 
-        {/* Remember me + Forgot password */}
         <View className="mt-6 flex-row items-center justify-between">
           <Pressable
             onPress={() => setRememberMe(!rememberMe)}
@@ -172,7 +166,6 @@ export default function Login() {
           </Pressable>
         </View>
 
-        {/* Sign in */}
         <Pressable
           onPress={handleLogin}
           disabled={loading}
@@ -183,14 +176,12 @@ export default function Login() {
             <Text className="text-lg font-bold text-white">Sign In →</Text>
           )}
         </Pressable>
-        {/* Divider */}
         <View className="mt-9 flex-row items-center">
           <View className="h-[1px] flex-1 bg-[#393979]" />
           <Text className="mx-4 text-gray-400">OR</Text>
           <View className="h-[1px] flex-1 bg-[#393979]" />
         </View>
 
-        {/* Signup */}
         <View className="mt-10 flex-row items-center justify-center">
           <Text className="text-gray-400">{"Don't have an account? "}</Text>
 
@@ -199,7 +190,6 @@ export default function Login() {
           </Pressable>
         </View>
 
-        {/* Footer */}
         <Text className="mt-10 text-center text-xs text-gray-500">
           Your digital safety starts here.
         </Text>

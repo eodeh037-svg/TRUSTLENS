@@ -34,7 +34,6 @@ export function calculateRiskScore(signals: DetectionSignal[]): RiskScore {
     };
   }
 
-  // Only count the highest-scoring instance of each rule.
   const uniqueSignals = new Map<string, DetectionSignal>();
 
   for (const signal of signals) {

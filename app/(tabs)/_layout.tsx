@@ -1,64 +1,67 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-
-
+import { Text } from 'react-native';
 
 export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#2563eb',
+        tabBarActiveTintColor: '#6C4DFF',
+        tabBarInactiveTintColor: '#77779F',
+
+        tabBarStyle: {
+          backgroundColor: '#0B0B2F',
+          borderTopColor: '#292956',
+          borderTopWidth: 1,
+          height: 68,
+          paddingTop: 8,
+          paddingBottom: 8,
+          elevation: 0,
+        },
+
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: '600',
+        },
+
+        tabBarHideOnKeyboard: true,
       }}>
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Dashboard',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons
-              name="shield-checkmark-outline"
-              color={typeof color === 'string' ? color : undefined}
-              size={size}
-            />
+          title: 'Home',
+          tabBarIcon: ({ focused }) => (
+            <Text style={{ fontSize: 21, opacity: focused ? 1 : 0.55 }}>🛡️</Text>
           ),
         }}
       />
+
       <Tabs.Screen
         name="scan"
         options={{
           title: 'Scan',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons
-              name="scan-outline"
-              color={typeof color === 'string' ? color : undefined}
-              size={size}
-            />
+          tabBarIcon: ({ focused }) => (
+            <Text style={{ fontSize: 21, opacity: focused ? 1 : 0.55 }}>🔍</Text>
           ),
         }}
       />
+
       <Tabs.Screen
         name="history"
         options={{
           title: 'History',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons
-              name="time-outline"
-              color={typeof color === 'string' ? color : undefined}
-              size={size}
-            />
+          tabBarIcon: ({ focused }) => (
+            <Text style={{ fontSize: 21, opacity: focused ? 1 : 0.55 }}>📋</Text>
           ),
         }}
       />
+
       <Tabs.Screen
         name="profile"
         options={{
           title: 'Profile',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons
-              name="person-circle-outline"
-              color={typeof color === 'string' ? color : undefined}
-              size={size}
-            />
+          tabBarIcon: ({ focused }) => (
+            <Text style={{ fontSize: 21, opacity: focused ? 1 : 0.55 }}>👤</Text>
           ),
         }}
       />

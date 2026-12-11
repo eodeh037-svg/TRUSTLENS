@@ -28,7 +28,6 @@ export const analyzeUrl = onCall(
       throw new HttpsError('invalid-argument', 'The URL cannot exceed 2,048 characters.');
     }
 
-    // Normalize URLs without an explicitly supplied scheme.
     const normalizedUrl = /^[a-z][a-z\d+.-]*:\/\//i.test(input) ? input : `https://${input}`;
 
     let parsedUrl: URL;
@@ -43,10 +42,8 @@ export const analyzeUrl = onCall(
       throw new HttpsError('invalid-argument', 'Only valid HTTP and HTTPS URLs are supported.');
     }
 
-    // Run URL detection.
     const signals = applyUrlRules(normalizedUrl);
 
-    // Calculate risk.
     const risk = calculateRiskScore(signals);
 
     return {

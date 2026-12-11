@@ -5,10 +5,6 @@ import { firebaseApp } from '@/src/services/firebase/app';
 
 export const functions = getFunctions(firebaseApp);
 
-/**
- * Thin typed wrapper around Firebase callable functions. Hosted AI calls are
- * only made from Cloud Functions; no provider key is shipped to the client.
- */
 export async function callFunction<TRequest, TResponse>(
   name: string,
   payload: TRequest

@@ -11,7 +11,6 @@ export async function extractTextFromImage(uri: string): Promise<RecognitionResu
   }
 
   try {
-    // Load the native module only when OCR is requested.
     const ocr = await import('expo-mlkit-ocr');
 
     if (!ocr.isSupported()) {

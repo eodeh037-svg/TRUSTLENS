@@ -18,10 +18,6 @@ const initialState = {
   error: null,
 };
 
-/**
- * Auth is not persisted here. Firebase Authentication remains the source of
- * truth for the signed-in user.
- */
 export const useAuthStore = create<AuthState>((set) => ({
   ...initialState,
   setUser: (user) => set({ user }),

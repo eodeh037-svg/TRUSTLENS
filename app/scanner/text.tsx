@@ -10,8 +10,12 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
 import { analyzeText } from '../../src/features/scanner/services/text-analysis.service';
+import { BackButton } from '@/src/components/navigation';
 import type { AnalyzeTextResponse, RiskLevel } from '@/src/types/analysis.types.js';
+import { auth } from '@/src/services/firebase/firebase.config';
+import { saveInvestigation } from '@/src/services/firebase/firestore.service';
 
 const riskColors: Record<RiskLevel, string> = {
   low: '#22C55E',
@@ -24,15 +28,18 @@ export default function TextScannerScreen() {
   const [text, setText] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [saveStatus, setSaveStatus] = useState('');
   const [analysis, setAnalysis] = useState<AnalyzeTextResponse | null>(null);
 
   const handleAnalyze = async () => {
-    if (!text.trim()) {
+    const trimmedText = text.trim();
+
+    if (!trimmedText) {
       setError('Please enter some text to analyze.');
       return;
     }
 
-    if (text.trim().length > 10000) {
+    if (trimmedText.length > 10000) {
       setError('Text cannot exceed 10,000 characters.');
       return;
     }
@@ -40,10 +47,40 @@ export default function TextScannerScreen() {
     try {
       setLoading(true);
       setError('');
+      setSaveStatus('');
       setAnalysis(null);
 
-      const response = await analyzeText(text);
+      const response = await analyzeText(trimmedText);
+
       setAnalysis(response);
+
+      try {
+        const user = auth.currentUser;
+
+        if (!user) {
+          throw new Error('You must be signed in to save this investigation.');
+        }
+
+        await saveInvestigation(user.uid, {
+          title: trimmedText.replace(/\s+/g, ' ').slice(0, 60),
+          inputType: 'text',
+          originalText: trimmedText,
+          riskScore: response.result.score,
+          riskLevel: response.result.level,
+          summary: response.result.summary,
+          signals: response.result.signals,
+          recommendations: [response.result.recommendation],
+        });
+
+        setSaveStatus('Investigation saved successfully.');
+      } catch (saveError) {
+        console.error('Failed to save investigation:', saveError);
+        setSaveStatus(
+          saveError instanceof Error
+            ? `Analysis complete, but saving failed: ${saveError.message}`
+            : 'Analysis complete, but saving failed.'
+        );
+      }
     } catch (err: unknown) {
       console.error('Text analysis failed:', err);
 
@@ -59,10 +96,11 @@ export default function TextScannerScreen() {
     setText('');
     setAnalysis(null);
     setError('');
+    setSaveStatus('');
   };
 
   return (
-    <SafeAreaView edges={['bottom']} style={{ flex: 1, backgroundColor: '#0B0B2F' }}>
+    <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: '#0B0B2F' }}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -70,6 +108,7 @@ export default function TextScannerScreen() {
           className="flex-1"
           contentContainerStyle={{ padding: 24, paddingBottom: 40 }}
           keyboardShouldPersistTaps="handled">
+          <BackButton />
           <Text className="text-sm font-semibold tracking-widest text-[#22D3EE]">
             TRUSTLENS / TEXT ANALYSIS
           </Text>
@@ -109,7 +148,8 @@ export default function TextScannerScreen() {
               <Pressable
                 onPress={handleAnalyze}
                 disabled={loading}
-                className="mt-6 flex-row items-center justify-center rounded-xl bg-[#6C4DFF] py-4 active:opacity-80">
+                className="mt-6 flex-row items-center justify-center rounded-xl bg-[#6C4DFF] py-4 active:opacity-80"
+                style={{ opacity: loading ? 0.7 : 1 }}>
                 {loading ? (
                   <>
                     <ActivityIndicator color="#FFFFFF" />
@@ -124,6 +164,16 @@ export default function TextScannerScreen() {
 
           {analysis && (
             <View className="mt-8">
+              {saveStatus ? (
+                <Text
+                  className="mb-4 text-sm leading-5"
+                  style={{
+                    color: saveStatus.startsWith('Investigation saved') ? '#22C55E' : '#EAB308',
+                  }}>
+                  {saveStatus}
+                </Text>
+              ) : null}
+
               <View className="rounded-2xl border border-[#393979] bg-[#15153D] p-5">
                 <Text className="text-sm text-[#A5A5C7]">Overall risk score</Text>
 

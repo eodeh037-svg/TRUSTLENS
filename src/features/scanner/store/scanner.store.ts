@@ -21,9 +21,6 @@ const initialState = {
   error: null,
 };
 
-/**
- * In-progress scan state only. Completed scans are persisted by Firebase.
- */
 export const useScannerStore = create<ScannerState>((set) => ({
   ...initialState,
   setInput: (input) => set({ input }),
